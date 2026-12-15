@@ -5,7 +5,7 @@ Model: Multilayer Perceptron / MLP (Deep Learning) + Random Forest (Baseline ML)
 
 from __future__ import annotations
 
-import sys
+import importlib.util
 from pathlib import Path
 
 import pandas as pd
@@ -13,22 +13,22 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-# Pastikan folder app/ selalu ada di sys.path agar import utils selalu aman saat deploy
-_APP_DIR = str(Path(__file__).resolve().parent)
-if _APP_DIR not in sys.path:
-    sys.path.insert(0, _APP_DIR)
+# Muat app/utils.py secara eksplisit agar bebas bentrok nama modul & cache hot-reload Streamlit Cloud
+_UTILS_PATH = Path(__file__).resolve().parent / "utils.py"
+_SPEC = importlib.util.spec_from_file_location("ssaqs_app_utils", _UTILS_PATH)
+assert _SPEC is not None and _SPEC.loader is not None
+_utils = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_utils)
 
-from utils import (
-    DISCLAIMER_TEXT,
-    GROUP_LABELS,
-    build_27_features_from_simple_inputs,
-    check_artifacts,
-    interpret_anxiety_band,
-    load_models_and_preprocessor,
-    load_result_csv,
-    predict_anxiety,
-    validate_input_dataframe,
-)
+DISCLAIMER_TEXT = _utils.DISCLAIMER_TEXT
+GROUP_LABELS = _utils.GROUP_LABELS
+build_27_features_from_simple_inputs = _utils.build_27_features_from_simple_inputs
+check_artifacts = _utils.check_artifacts
+interpret_anxiety_band = _utils.interpret_anxiety_band
+load_models_and_preprocessor = _utils.load_models_and_preprocessor
+load_result_csv = _utils.load_result_csv
+predict_anxiety = _utils.predict_anxiety
+validate_input_dataframe = _utils.validate_input_dataframe
 
 # ------------------------------------------------------------------------------
 # KONFIGURASI HALAMAN
