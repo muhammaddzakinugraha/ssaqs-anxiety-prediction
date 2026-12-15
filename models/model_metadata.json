@@ -1,0 +1,371 @@
+{
+  "seed": 42,
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit_learn": "1.6.1",
+    "tensorflow": "2.21.0"
+  },
+  "split_scheme": "within_subject_temporal_70_15_15",
+  "target_col": "anxiety",
+  "feature_order": [
+    "sleep_overall_score",
+    "sleep_deep_minutes",
+    "hrv_rmssd_mean",
+    "hrv_rmssd_std",
+    "hrv_rmssd_min",
+    "hrv_rmssd_max",
+    "hrv_rmssd_median",
+    "hrv_coverage_mean",
+    "hrv_lf_mean",
+    "hrv_hf_mean",
+    "hrv_lf_hf_ratio_mean",
+    "hrv_record_count",
+    "steps_total",
+    "steps_active_intervals",
+    "steps_mean_interval",
+    "steps_max_interval",
+    "steps_std_interval",
+    "act_min_lightly_active",
+    "act_min_moderately_active",
+    "act_min_sedentary",
+    "act_min_very_active",
+    "act_total_minutes",
+    "act_pct_sedentary",
+    "act_min_active_total",
+    "act_pct_active",
+    "act_min_mvpa",
+    "act_pct_mvpa"
+  ],
+  "feature_groups": {
+    "sleep": [
+      "sleep_overall_score",
+      "sleep_deep_minutes"
+    ],
+    "hrv": [
+      "hrv_rmssd_mean",
+      "hrv_rmssd_std",
+      "hrv_rmssd_min",
+      "hrv_rmssd_max",
+      "hrv_rmssd_median",
+      "hrv_coverage_mean",
+      "hrv_lf_mean",
+      "hrv_hf_mean",
+      "hrv_lf_hf_ratio_mean",
+      "hrv_record_count"
+    ],
+    "activity": [
+      "steps_total",
+      "steps_active_intervals",
+      "steps_mean_interval",
+      "steps_max_interval",
+      "steps_std_interval",
+      "act_min_lightly_active",
+      "act_min_moderately_active",
+      "act_min_sedentary",
+      "act_min_very_active",
+      "act_total_minutes",
+      "act_pct_sedentary",
+      "act_min_active_total",
+      "act_pct_active",
+      "act_min_mvpa",
+      "act_pct_mvpa"
+    ],
+    "combined": [
+      "sleep_overall_score",
+      "sleep_deep_minutes",
+      "hrv_rmssd_mean",
+      "hrv_rmssd_std",
+      "hrv_rmssd_min",
+      "hrv_rmssd_max",
+      "hrv_rmssd_median",
+      "hrv_coverage_mean",
+      "hrv_lf_mean",
+      "hrv_hf_mean",
+      "hrv_lf_hf_ratio_mean",
+      "hrv_record_count",
+      "steps_total",
+      "steps_active_intervals",
+      "steps_mean_interval",
+      "steps_max_interval",
+      "steps_std_interval",
+      "act_min_lightly_active",
+      "act_min_moderately_active",
+      "act_min_sedentary",
+      "act_min_very_active",
+      "act_total_minutes",
+      "act_pct_sedentary",
+      "act_min_active_total",
+      "act_pct_active",
+      "act_min_mvpa",
+      "act_pct_mvpa"
+    ]
+  },
+  "feature_stats_train": {
+    "sleep_overall_score": {
+      "group": "sleep",
+      "min": 40.0,
+      "p05": 61.5,
+      "median": 77.0,
+      "mean": 75.72596153846153,
+      "p95": 87.04999999999995,
+      "max": 93.0
+    },
+    "sleep_deep_minutes": {
+      "group": "sleep",
+      "min": 5.0,
+      "p05": 39.0,
+      "median": 78.0,
+      "mean": 77.9826923076923,
+      "p95": 118.0,
+      "max": 177.0
+    },
+    "hrv_rmssd_mean": {
+      "group": "hrv",
+      "min": 18.63898181818182,
+      "p05": 31.14291035980149,
+      "median": 68.52710054277591,
+      "mean": 74.98410091158532,
+      "p95": 142.85200782828284,
+      "max": 194.7389491525424
+    },
+    "hrv_rmssd_std": {
+      "group": "hrv",
+      "min": 3.318136338205917,
+      "p05": 6.616200461727863,
+      "median": 16.907388912863752,
+      "mean": 20.453561673498168,
+      "p95": 47.98553080398969,
+      "max": 196.1816832735643
+    },
+    "hrv_rmssd_min": {
+      "group": "hrv",
+      "min": 0.0,
+      "p05": 12.19875,
+      "median": 31.927999999999997,
+      "mean": 37.849370192307696,
+      "p95": 82.62054999999998,
+      "max": 129.11
+    },
+    "hrv_rmssd_max": {
+      "group": "hrv",
+      "min": 26.576,
+      "p05": 52.1935,
+      "median": 115.5415,
+      "mean": 141.22455384615387,
+      "p95": 341.59234999999984,
+      "max": 570.024
+    },
+    "hrv_rmssd_median": {
+      "group": "hrv",
+      "min": 14.822,
+      "p05": 30.365025,
+      "median": 66.42625000000001,
+      "mean": 73.09682596153846,
+      "p95": 142.18169999999998,
+      "max": 182.894
+    },
+    "hrv_coverage_mean": {
+      "group": "hrv",
+      "min": 0.8828928571428571,
+      "p05": 0.9265440939442781,
+      "median": 0.9576850583460172,
+      "mean": 0.9553756829619214,
+      "p95": 0.9780988858524278,
+      "max": 0.9892833333333332
+    },
+    "hrv_lf_mean": {
+      "group": "hrv",
+      "min": 245.1782363636364,
+      "p05": 804.8337635989012,
+      "median": 1683.9297258578804,
+      "mean": 2125.366652327021,
+      "p95": 4675.6192444805165,
+      "max": 9970.310636363636
+    },
+    "hrv_hf_mean": {
+      "group": "hrv",
+      "min": 88.54007575757575,
+      "p05": 263.2113386413587,
+      "median": 1190.450784800877,
+      "mean": 1434.3183780321779,
+      "p95": 3883.6201859649113,
+      "max": 10923.473677966102
+    },
+    "hrv_lf_hf_ratio_mean": {
+      "group": "hrv",
+      "min": 0.4000684487660723,
+      "p05": 0.8639395778777846,
+      "median": 1.801254146011642,
+      "mean": 2.401305783463806,
+      "p95": 5.691894115506018,
+      "max": 13.472979141433212
+    },
+    "hrv_record_count": {
+      "group": "hrv",
+      "min": 32.0,
+      "p05": 51.0,
+      "median": 81.0,
+      "mean": 80.94615384615385,
+      "p95": 113.0,
+      "max": 148.0
+    },
+    "steps_total": {
+      "group": "activity",
+      "min": 131.0,
+      "p05": 2247.1,
+      "median": 8862.0,
+      "mean": 9588.70673076923,
+      "p95": 19417.1,
+      "max": 37022.0
+    },
+    "steps_active_intervals": {
+      "group": "activity",
+      "min": 12.0,
+      "p05": 103.95,
+      "median": 262.0,
+      "mean": 270.7894230769231,
+      "p95": 455.0,
+      "max": 787.0
+    },
+    "steps_mean_interval": {
+      "group": "activity",
+      "min": 10.076923076923077,
+      "p05": 18.585771349862256,
+      "median": 32.330885600706715,
+      "mean": 33.66759803542519,
+      "p95": 52.5389445518412,
+      "max": 105.7948717948718
+    },
+    "steps_max_interval": {
+      "group": "activity",
+      "min": 21.0,
+      "p05": 74.95,
+      "median": 116.5,
+      "mean": 118.00865384615385,
+      "p95": 143.0,
+      "max": 1067.0
+    },
+    "steps_std_interval": {
+      "group": "activity",
+      "min": 5.477225575051661,
+      "p05": 14.86858346661235,
+      "median": 29.768987902693674,
+      "mean": 29.54710376973575,
+      "p95": 42.023290562728185,
+      "max": 171.08726297406483
+    },
+    "act_min_lightly_active": {
+      "group": "activity",
+      "min": 12.0,
+      "p05": 94.0,
+      "median": 201.0,
+      "mean": 207.26826923076922,
+      "p95": 337.04999999999995,
+      "max": 602.0
+    },
+    "act_min_moderately_active": {
+      "group": "activity",
+      "min": 0.0,
+      "p05": 4.0,
+      "median": 41.5,
+      "mean": 48.98653846153846,
+      "p95": 116.04999999999995,
+      "max": 271.0
+    },
+    "act_min_sedentary": {
+      "group": "activity",
+      "min": 41.0,
+      "p05": 247.8,
+      "median": 452.0,
+      "mean": 451.2711538461538,
+      "p95": 662.05,
+      "max": 819.0
+    },
+    "act_min_very_active": {
+      "group": "activity",
+      "min": 0.0,
+      "p05": 0.0,
+      "median": 21.0,
+      "mean": 33.708653846153844,
+      "p95": 111.04999999999995,
+      "max": 255.0
+    },
+    "act_total_minutes": {
+      "group": "activity",
+      "min": 78.0,
+      "p05": 411.9,
+      "median": 765.5,
+      "mean": 741.2346153846154,
+      "p95": 995.0999999999999,
+      "max": 1196.0
+    },
+    "act_pct_sedentary": {
+      "group": "activity",
+      "min": 0.1821946169772256,
+      "p05": 0.42707075501329667,
+      "median": 0.6187278630460449,
+      "mean": 0.6150860804407675,
+      "p95": 0.7842821651199788,
+      "max": 0.884
+    },
+    "act_min_active_total": {
+      "group": "activity",
+      "min": 12.0,
+      "p05": 107.0,
+      "median": 278.5,
+      "mean": 289.96346153846156,
+      "p95": 506.04999999999995,
+      "max": 831.0
+    },
+    "act_pct_active": {
+      "group": "activity",
+      "min": 0.116,
+      "p05": 0.21571783488002103,
+      "median": 0.3812721369539551,
+      "mean": 0.3849139195592325,
+      "p95": 0.5729292449867033,
+      "max": 0.8178053830227743
+    },
+    "act_min_mvpa": {
+      "group": "activity",
+      "min": 0.0,
+      "p05": 5.0,
+      "median": 69.0,
+      "mean": 82.69519230769231,
+      "p95": 205.0,
+      "max": 526.0
+    },
+    "act_pct_mvpa": {
+      "group": "activity",
+      "min": 0.0,
+      "p05": 0.00949596759918145,
+      "median": 0.0908533184606804,
+      "mean": 0.10517547029972125,
+      "p95": 0.24012025807813187,
+      "max": 0.5445134575569358
+    }
+  },
+  "best_mlp_config": {
+    "run_id": "Exp-2A_Dropout_0.2",
+    "hidden_units": [
+      64,
+      32
+    ],
+    "dropout": 0.2,
+    "l2": 0.0,
+    "learning_rate": 0.001,
+    "loss": "mse"
+  },
+  "best_rf_params_combined": {
+    "max_depth": 12,
+    "min_samples_leaf": 5,
+    "max_features": "sqrt"
+  },
+  "split_rows": {
+    "train": 1040,
+    "val": 224,
+    "test": 241
+  }
+}

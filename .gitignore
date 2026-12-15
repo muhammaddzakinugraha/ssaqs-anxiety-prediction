@@ -1,0 +1,18 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Raw dataset (terlalu besar untuk GitHub; aplikasi hanya butuh models/ dan results/)
+dataset/
+SSAQS dataset/
+*.zip
+
+# Build / OS files
+build/
+dist/
+*.spec
+.DS_Store
+Thumbs.db

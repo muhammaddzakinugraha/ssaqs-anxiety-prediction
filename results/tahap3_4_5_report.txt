@@ -1,0 +1,123 @@
+====================================================================================
+LAPORAN TAHAP 3, 4, & 5 — MODELING (RF & MLP), DIAGNOSIS C4, TEST, & IMPORTANCE
+====================================================================================
+SEED           : 42
+Python         : 3.13.18
+NumPy          : 2.4.6
+Pandas         : 2.2.3
+Scikit-learn   : 1.6.1
+TensorFlow     : 2.21.0
+Work Dir       : /content/drive/MyDrive/SSAQS_Processed
+Split Scheme   : within_subject_temporal_70_15_15
+Loaded Master Dataset: 1,505 rows | Train=1040 (32 pids), Val=224 (32 pids), Test=241 (32 pids)
+Preprocessing train-only selesai untuk ke-4 skenario fitur.
+
+[TAHAP 3A] RANDOM FOREST REGRESSOR (BASELINE & VALIDATION-TUNED) — 4 SKENARIO
+------------------------------------------------------------------------------------
+scenario  n_features  rf_base_val_MAE  rf_base_val_RMSE  rf_tuned_val_MAE  rf_tuned_val_RMSE  rf_tuned_val_R2                                                         best_params
+   sleep           2           23.372            28.854            22.035             26.403            0.001     {'max_depth': 4, 'min_samples_leaf': 2, 'max_features': 'sqrt'}
+     hrv          10           20.264            25.189            20.159             24.685            0.127 {'max_depth': None, 'min_samples_leaf': 10, 'max_features': 'sqrt'}
+activity          15           22.251            26.703            22.174             26.210            0.015    {'max_depth': 8, 'min_samples_leaf': 10, 'max_features': 'sqrt'}
+combined          27           19.909            24.548            20.055             24.469            0.142    {'max_depth': 12, 'min_samples_leaf': 5, 'max_features': 'sqrt'}
+
+[TAHAP 3B] MLP REGRESSOR BASELINE — KONTRAK ARSITEKTUR & TRAINING-VALIDATION (4 SKENARIO)
+------------------------------------------------------------------------------------
+Verifikasi Parameter Manual MLP Baseline (27 fitur -> 64 -> 32 -> 1):
+  - Dense 1 (27->64): 1,792 | Dense 2 (64->32): 2,080 | Output (32->1): 33 | TOTAL = 3,905 (cocok dengan model.count_params()=3,905)
+
+Hasil Validation MLP Baseline (4 Skenario — Test Set MASIH DIKUNCI):
+scenario  best_epoch  stop_epoch  train_MAE  val_MAE  val_RMSE  val_R2  gap_loss_best
+   sleep          42          57     22.816   21.882    26.291   0.009        -54.717
+     hrv          69          84     19.977   21.323    25.889   0.039         62.519
+activity         120         120     21.217   22.059    26.246   0.013         28.426
+combined          82          97     16.746   20.853    26.061   0.027        224.163
+
+[TAHAP 4A] DIAGNOSIS KINERJA MLP BASELINE (KURVA, GENERALIZATION GAP, & RESIDUAL)
+------------------------------------------------------------------------------------
+Tren Generalization Gap — MLP Baseline (Skenario 4: Gabungan):
+ epoch     loss  val_loss  gap_loss    mae  val_mae  gap_mae
+     1 2061.897  1807.778  -254.118 36.386   33.268   -3.118
+     5  848.286   888.664    40.379 23.268   24.016    0.747
+    15  682.731   752.577    69.845 21.437   22.619    1.182
+    82  455.011   679.174   224.163 16.974   20.853    3.879
+    97  421.661   684.089   262.428 16.257   21.034    4.777
+
+Struktur Error per Rentang Kecemasan pada Validation Set (MLP Baseline):
+                   n  mean_actual  mean_pred  mean_bias        MAE
+band                                                              
+Rendah (0-33)    124    16.230000  32.400002     -16.17  18.459999
+Sedang (34-66)    61    46.380001  38.049999       8.33  12.730000
+Tinggi (67-100)   39    82.180000  41.200001      40.98  41.160000
+
+Ringkasan Diagnosis Awal (C4 — Berbasis Evidence Validation):
+  -> Evidence konsisten dengan kecenderungan OVERFITTING / variance tinggi setelah epoch terbaik (gap MSE membesar dari 224.2 di epoch 82 menjadi 262.4 di epoch 97).
+  -> Hipotesis intervensi: memperkecil kapasitas (32-16), menambahkan regularisasi (Dropout / L2), atau menurunkan learning rate dapat menekan gap dan memperbaiki val_loss.
+
+[TAHAP 4B] SINGLE-FACTOR CONTROLLED EXPERIMENTS PADA MLP (FAIR START, SKENARIO 4)
+------------------------------------------------------------------------------------
+              run_id  best_epoch  stop_epoch  train_MAE  val_MAE  gap_MAE  val_RMSE  val_R2                   status
+      Run-0_Baseline          82          97     16.746   20.853    4.107    26.061   0.027                 Baseline
+Exp-1_Capacity_32_16          59          74     18.804   21.521    2.717    26.620  -0.016            Not Supported
+  Exp-2A_Dropout_0.2          93         108     18.403   20.938    2.535    26.036   0.028 Inconclusive / Trade-off
+  Exp-2B_Dropout_0.3          66          81     19.559   21.251    1.691    26.177   0.018 Inconclusive / Trade-off
+       Exp-3_L2_0.01          64          79     17.702   20.971    3.269    26.140   0.021 Inconclusive / Trade-off
+       Exp-4_LR_1e-4         120         120     21.751   22.826    1.075    27.664  -0.097            Not Supported
+    Exp-5_Loss_Huber         115         120     14.824   20.266    5.442    26.790  -0.029 Inconclusive / Trade-off
+
+=> KONFIGURASI MLP TERPILIH (BERDASARKAN VALIDATION SAJA): Exp-2A_Dropout_0.2
+   Detail: hidden=(64, 32), dropout=0.2, l2=0.0, lr=0.001, loss=mse
+   Test used for selection? -> NO (Test Firewall terjaga)
+
+Melatih MLP Tuned (konfigurasi terpilih) pada ke-4 skenario fitur:
+scenario  val_MAE  val_RMSE  val_R2
+   sleep   21.723    26.240   0.013
+     hrv   21.112    25.713   0.052
+activity   22.067    26.408   0.001
+combined   20.938    26.036   0.028
+
+[TAHAP 4C] FINAL TESTING — HOLD-OUT TEST SET (TEST FREEZE, 1x EVALUASI)
+------------------------------------------------------------------------------------
+TABEL PERBANDINGAN 4 SKENARIO x 4 MODEL (VALIDATION & FINAL TEST):
+scenario        model  val_MAE  val_RMSE  test_MAE  test_RMSE  test_R2
+   sleep  RF_Baseline   23.372    28.854    24.354     30.093   -0.122
+   sleep     RF_Tuned   22.035    26.403    23.989     28.319    0.006
+   sleep MLP_Baseline   21.882    26.291    24.107     28.468   -0.004
+   sleep    MLP_Tuned   21.723    26.240    23.968     28.465   -0.004
+     hrv  RF_Baseline   20.264    25.189    24.489     29.414   -0.072
+     hrv     RF_Tuned   20.159    24.685    24.361     29.374   -0.069
+     hrv MLP_Baseline   21.323    25.889    24.809     29.545   -0.082
+     hrv    MLP_Tuned   21.112    25.713    24.765     29.486   -0.078
+activity  RF_Baseline   22.251    26.703    23.926     28.555   -0.011
+activity     RF_Tuned   22.174    26.210    24.302     28.696   -0.021
+activity MLP_Baseline   22.059    26.246    23.568     28.063    0.024
+activity    MLP_Tuned   22.067    26.408    23.442     27.991    0.029
+combined  RF_Baseline   19.909    24.548    24.447     29.205   -0.057
+combined     RF_Tuned   20.055    24.469    24.712     29.452   -0.075
+combined MLP_Baseline   20.853    26.061    24.974     30.242   -0.134
+combined    MLP_Tuned   20.938    26.036    24.427     29.460   -0.076
+
+[TM-06 & TM-09 PASS] test_predictions.csv tersimpan lengkap (241 baris, 0 error dihapus).
+
+[TAHAP 5] ANALISIS KONTRIBUSI FITUR — PERMUTATION IMPORTANCE (MLP vs RANDOM FOREST)
+------------------------------------------------------------------------------------
+AGREGASI KONTRIBUSI 3 KELOMPOK FITUR (PERMUTATION IMPORTANCE % & RF MDI %):
+    group_label  n_features  mlp_test_pct  rf_test_pct  mlp_val_pct  rf_val_pct  rf_mdi_pct
+          Tidur           2          1.69         1.78         2.84        0.83        4.81
+            HRV          10         54.20        71.96        56.77       68.59       50.50
+Aktivitas Fisik          15         44.11        26.25        40.39       30.58       44.69
+
+TOP 10 FITUR INDIVIDUAL BERDASARKAN PERMUTATION IMPORTANCE (MLP TUNED — TEST):
+                  feature    group  mlp_test_imp  rf_test_imp  rf_mdi_imp
+      steps_mean_interval activity        1.3606      -0.0518      0.0308
+           hrv_rmssd_mean      hrv        1.0723       0.1400      0.0448
+            hrv_rmssd_min      hrv        0.8798       0.4464      0.0624
+            hrv_rmssd_std      hrv        0.6709       0.0132      0.0416
+         hrv_rmssd_median      hrv        0.5731       0.0259      0.0362
+      act_min_very_active activity        0.4734       0.0414      0.0262
+act_min_moderately_active activity        0.4730       0.0046      0.0359
+              hrv_hf_mean      hrv        0.4538      -0.1927      0.0574
+              steps_total activity        0.3031      -0.0805      0.0310
+             act_pct_mvpa activity        0.1898      -0.0475      0.0318
+
+[7] PENYIMPANAN ARTEFAK FINAL UNTUK APLIKASI WEB STREAMLIT
+------------------------------------------------------------------------------------
