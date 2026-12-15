@@ -201,3 +201,73 @@ def interpret_anxiety_band(score: float) -> tuple[str, str, str]:
         "#c62828",
         "Skor prediksi berada di rentang tinggi. Ini hanya indikator awal non-klinis; bila keluhan berlanjut, pertimbangkan berkonsultasi dengan layanan konseling/profesional.",
     )
+
+
+def build_27_features_from_simple_inputs(
+    sleep_score: float,
+    deep_sleep_min: float,
+    hrv_rmssd_mean: float,
+    hrv_lf_hf_ratio: float,
+    steps_total: float,
+    mvpa_minutes: float,
+    metadata: dict[str, Any],
+) -> pd.DataFrame:
+    """Mengonversi 6 input sederhana (2 Tidur, 2 HRV, 2 Aktivitas) menjadi vektor 27 fitur lengkap
+    secara proporsional menggunakan statistik median data latih agar ramah pengguna.
+    """
+    feature_order = metadata["feature_order"]
+    stats = metadata["feature_stats_train"]
+
+    def med(col: str) -> float:
+        return float(stats[col]["median"])
+
+    # Mulai dari median data latih untuk seluruh 27 fitur
+    row = {col: med(col) for col in feature_order}
+
+    # 1. Kelompok Tidur (2 fitur langsung)
+    row["sleep_overall_score"] = float(np.clip(sleep_score, 0.0, 100.0))
+    row["sleep_deep_minutes"] = max(0.0, float(deep_sleep_min))
+
+    # 2. Kelompok HRV (2 input -> 10 fitur konsisten)
+    base_rmssd = max(med("hrv_rmssd_mean"), 1e-6)
+    rmssd_scale = max(float(hrv_rmssd_mean), 1.0) / base_rmssd
+    row["hrv_rmssd_mean"] = max(0.0, float(hrv_rmssd_mean))
+    row["hrv_rmssd_median"] = max(0.0, med("hrv_rmssd_median") * rmssd_scale)
+    row["hrv_rmssd_min"] = max(0.0, med("hrv_rmssd_min") * rmssd_scale)
+    row["hrv_rmssd_max"] = max(row["hrv_rmssd_mean"], med("hrv_rmssd_max") * rmssd_scale)
+    row["hrv_rmssd_std"] = max(0.0, med("hrv_rmssd_std") * rmssd_scale)
+
+    ratio_val = max(0.1, float(hrv_lf_hf_ratio))
+    row["hrv_lf_hf_ratio_mean"] = ratio_val
+    row["hrv_lf_mean"] = max(0.0, row["hrv_hf_mean"] * ratio_val)
+
+    # 3. Kelompok Aktivitas Fisik (2 input -> 15 fitur konsisten)
+    steps_val = max(0.0, float(steps_total))
+    base_steps = max(med("steps_total"), 1.0)
+    steps_ratio = max(steps_val / base_steps, 0.05) if steps_val > 0 else 0.0
+    row["steps_total"] = steps_val
+    row["steps_active_intervals"] = med("steps_active_intervals") * (steps_ratio ** 0.65) if steps_val > 0 else 0.0
+    row["steps_mean_interval"] = med("steps_mean_interval") * (steps_ratio ** 0.35) if steps_val > 0 else 0.0
+    row["steps_max_interval"] = med("steps_max_interval") * (steps_ratio ** 0.50) if steps_val > 0 else 0.0
+    row["steps_std_interval"] = med("steps_std_interval") * (steps_ratio ** 0.40) if steps_val > 0 else 0.0
+
+    mvpa_val = max(0.0, float(mvpa_minutes))
+    mod_min = mvpa_val * 0.66
+    very_min = mvpa_val * 0.34
+    light_min = max(0.0, med("act_min_lightly_active") * (steps_ratio ** 0.30 if steps_val > 0 else 0.3))
+    total_min = max(med("act_total_minutes"), light_min + mvpa_val + 60.0)
+    active_min = min(total_min, light_min + mvpa_val)
+    sed_min = max(0.0, total_min - active_min)
+
+    row["act_min_lightly_active"] = light_min
+    row["act_min_moderately_active"] = mod_min
+    row["act_min_very_active"] = very_min
+    row["act_min_mvpa"] = mvpa_val
+    row["act_min_active_total"] = active_min
+    row["act_min_sedentary"] = sed_min
+    row["act_total_minutes"] = total_min
+    row["act_pct_sedentary"] = float(np.clip(sed_min / total_min, 0.0, 1.0))
+    row["act_pct_active"] = float(np.clip(active_min / total_min, 0.0, 1.0))
+    row["act_pct_mvpa"] = float(np.clip(mvpa_val / total_min, 0.0, 1.0))
+
+    return pd.DataFrame([[row[c] for c in feature_order]], columns=feature_order)
