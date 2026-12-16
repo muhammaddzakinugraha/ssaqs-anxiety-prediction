@@ -1,6 +1,5 @@
-"""Prototipe Aplikasi Web Streamlit (Versi Sederhana & Mudah Dipahami)
-Sistem Prediksi Skor Kecemasan Harian Mahasiswa — Dataset SSAQS
-Model: Multilayer Perceptron / MLP (Deep Learning) + Random Forest (Baseline ML)
+"""Aplikasi Web Streamlit — Sistem Prediksi Skor Kecemasan Harian Mahasiswa
+Dataset: SSAQS | Model: Multilayer Perceptron (MLP) & Random Forest
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-# Muat app/utils.py secara eksplisit agar bebas bentrok nama modul & cache hot-reload Streamlit Cloud
+# Muat app/utils.py secara eksplisit agar bebas bentrok nama modul & cache hot-reload
 _UTILS_PATH = Path(__file__).resolve().parent / "utils.py"
 _SPEC = importlib.util.spec_from_file_location("ssaqs_app_utils", _UTILS_PATH)
 assert _SPEC is not None and _SPEC.loader is not None
@@ -31,33 +30,106 @@ predict_anxiety = _utils.predict_anxiety
 validate_input_dataframe = _utils.validate_input_dataframe
 
 # ------------------------------------------------------------------------------
-# KONFIGURASI HALAMAN
+# KONFIGURASI HALAMAN & GAYA MINIMALIS
 # ------------------------------------------------------------------------------
 st.set_page_config(
     page_title="Prediksi Kecemasan Mahasiswa (SSAQS)",
-    page_icon="🧠",
     layout="centered",
 )
 
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 2.2rem;
+            padding-bottom: 2.5rem;
+            max-width: 860px;
+        }
+        .app-header {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 0.85rem;
+            margin-bottom: 1rem;
+        }
+        .app-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            line-height: 1.25;
+        }
+        .app-subtitle {
+            font-size: 0.92rem;
+            color: #475569;
+            margin-top: 0.3rem;
+            margin-bottom: 0;
+        }
+        .disclaimer-box {
+            background-color: #f8fafc;
+            border-left: 3px solid #64748b;
+            padding: 0.7rem 0.95rem;
+            border-radius: 4px;
+            font-size: 0.86rem;
+            color: #334155;
+            margin-bottom: 1.1rem;
+        }
+        .stButton > button[kind="primary"],
+        .stFormSubmitButton > button {
+            background-color: #1e3a5f;
+            color: #ffffff;
+            border: 1px solid #1e3a5f;
+            border-radius: 6px;
+        }
+        .stButton > button[kind="primary"]:hover,
+        .stFormSubmitButton > button:hover {
+            background-color: #152b47;
+            border-color: #152b47;
+            color: #ffffff;
+        }
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 1.25rem;
+        }
+        .stTabs [data-baseweb="tab"] {
+            font-weight: 600;
+            color: #475569;
+        }
+        .stTabs [aria-selected="true"] {
+            color: #1e3a5f !important;
+        }
+        .footer-note {
+            border-top: 1px solid #e2e8f0;
+            margin-top: 2rem;
+            padding-top: 0.8rem;
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-@st.cache_resource(show_spinner="Memuat model MLP & Random Forest...")
+
+@st.cache_resource(show_spinner="Memuat model...")
 def get_cached_models():
     return load_models_and_preprocessor()
 
 
 # ------------------------------------------------------------------------------
-# HEADER SINGKAT & DISCLAIMER
+# HEADER & CATATAN BATASAN
 # ------------------------------------------------------------------------------
-st.title("🧠 Prediksi Skor Kecemasan Harian Mahasiswa")
-st.caption(
-    "Berdasarkan data wearable (Tidur, HRV, Aktivitas Fisik) — Dataset SSAQS • "
-    "Model: **MLP (Deep Learning)** & **Random Forest (Baseline)**"
+st.markdown(
+    """
+    <div class="app-header">
+        <p class="app-title">Prediksi Skor Kecemasan Harian Mahasiswa</p>
+        <p class="app-subtitle">Berbasis data wearable (Tidur, HRV, Aktivitas Fisik) &bull; Dataset SSAQS &bull; MLP &amp; Random Forest</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
-st.warning(f"⚠️ {DISCLAIMER_TEXT}")
+st.markdown(f'<div class="disclaimer-box"><strong>Catatan:</strong> {DISCLAIMER_TEXT}</div>', unsafe_allow_html=True)
 
 artifact_status = check_artifacts()
 if not artifact_status["models_ready"]:
-    st.error("Folder `models/` belum lengkap. Pastikan 4 berkas model sudah ada di repositori.")
+    st.error("Folder `models/` belum lengkap. Pastikan 4 berkas model sudah tersedia di repositori.")
     st.stop()
 
 mlp_model, rf_model, preprocessor, metadata = get_cached_models()
@@ -72,25 +144,24 @@ fi_df = load_result_csv("feature_importance.csv")
 sample_df = load_result_csv("sample_test_inputs.csv")
 
 # ------------------------------------------------------------------------------
-# 3 TAB UTAMA YANG SEDERHANA & MUDAH DIJELASKAN
+# 3 TAB UTAMA
 # ------------------------------------------------------------------------------
 tab_pred, tab_eval, tab_feat = st.tabs([
-    "🔮 1. Prediksi Kecemasan",
-    "📊 2. Performa Model (MLP vs RF)",
-    "🏆 3. Kontribusi Fitur",
+    "Prediksi",
+    "Evaluasi Model",
+    "Kontribusi Fitur",
 ])
 
 # ==============================================================================
-# TAB 1: PREDIKSI KECEMASAN (6 INPUT SEDERHANA + OPSI LANJUTAN TERSEMBUNYI)
+# TAB 1: PREDIKSI
 # ==============================================================================
 with tab_pred:
-    st.subheader("Masukkan 6 Data Harian dari Jam Pintar (Wearable)")
+    st.markdown("#### Input Data Harian Wearable")
     st.caption(
-        "Cukup isi **6 indikator utama** (2 Tidur, 2 HRV, 2 Aktivitas). "
-        "Sisa fitur turunan model (total 27 fitur) otomatis disesuaikan dari median data latih."
+        "Masukkan 6 nilai indikator utama di bawah ini. "
+        "Fitur turunan lainnya (total 27 fitur) otomatis disesuaikan menggunakan median data latih."
     )
 
-    # Preset 1-klik untuk demo cepat
     if "simple_vals" not in st.session_state:
         st.session_state["simple_vals"] = {
             "sleep_score": 77.0,
@@ -102,7 +173,7 @@ with tab_pred:
         }
 
     p1, p2, p3 = st.columns(3)
-    if p1.button("😌 Contoh Kondisi Baik", use_container_width=True):
+    if p1.button("Contoh: Kondisi Baik", use_container_width=True):
         st.session_state["simple_vals"] = {
             "sleep_score": 88.0,
             "deep_sleep": 110.0,
@@ -112,7 +183,7 @@ with tab_pred:
             "mvpa": 110.0,
         }
         st.rerun()
-    if p2.button("😐 Contoh Normal", use_container_width=True):
+    if p2.button("Contoh: Normal", use_container_width=True):
         st.session_state["simple_vals"] = {
             "sleep_score": 77.0,
             "deep_sleep": 78.0,
@@ -122,7 +193,7 @@ with tab_pred:
             "mvpa": 65.0,
         }
         st.rerun()
-    if p3.button("😟 Contoh Kurang Baik", use_container_width=True):
+    if p3.button("Contoh: Kurang Baik", use_container_width=True):
         st.session_state["simple_vals"] = {
             "sleep_score": 52.0,
             "deep_sleep": 35.0,
@@ -139,14 +210,14 @@ with tab_pred:
         c_tidur, c_hrv, c_akt = st.columns(3)
 
         with c_tidur:
-            st.markdown("**😴 Tidur**")
+            st.markdown("**Tidur**")
             sleep_score = st.number_input(
-                "Skor Tidur (0–100)",
+                "Skor Tidur (0-100)",
                 min_value=0.0,
                 max_value=100.0,
                 value=float(sv["sleep_score"]),
                 step=1.0,
-                help="Nilai kualitas tidur dari Fitbit (normal: ~77).",
+                help="Kualitas tidur dari Fitbit (nilai tengah mahasiswa: 77).",
             )
             deep_sleep = st.number_input(
                 "Tidur Dalam (menit)",
@@ -154,18 +225,18 @@ with tab_pred:
                 max_value=300.0,
                 value=float(sv["deep_sleep"]),
                 step=5.0,
-                help="Durasi deep sleep semalam dalam menit (normal: ~78 menit).",
+                help="Durasi deep sleep semalam dalam menit (nilai tengah: 78 menit).",
             )
 
         with c_hrv:
-            st.markdown("**❤️ HRV (Detak Jantung)**")
+            st.markdown("**HRV (Detak Jantung)**")
             rmssd = st.number_input(
                 "HRV RMSSD (ms)",
                 min_value=5.0,
                 max_value=250.0,
                 value=float(sv["rmssd"]),
                 step=1.0,
-                help="Makin tinggi umumnya makin rileks (normal mahasiswa: ~68 ms).",
+                help="Variabilitas jeda detak jantung; nilai lebih tinggi umumnya lebih rileks (median: 68,5 ms).",
             )
             lf_hf = st.number_input(
                 "Rasio LF/HF",
@@ -173,18 +244,18 @@ with tab_pred:
                 max_value=20.0,
                 value=float(sv["lf_hf"]),
                 step=0.1,
-                help="Keseimbangan saraf otonom; makin tinggi cenderung makin tegang (normal: ~1,8).",
+                help="Perbandingan frekuensi rendah dan tinggi; nilai tinggi cenderung menandakan ketegangan (median: 1,8).",
             )
 
         with c_akt:
-            st.markdown("**🏃 Aktivitas Fisik**")
+            st.markdown("**Aktivitas Fisik**")
             steps = st.number_input(
                 "Total Langkah / Hari",
                 min_value=0.0,
                 max_value=50000.0,
                 value=float(sv["steps"]),
                 step=500.0,
-                help="Jumlah langkah harian (normal mahasiswa: ~8.800 langkah).",
+                help="Jumlah langkah harian (median mahasiswa: 8.860 langkah).",
             )
             mvpa = st.number_input(
                 "Aktivitas Aktif (menit)",
@@ -192,12 +263,11 @@ with tab_pred:
                 max_value=600.0,
                 value=float(sv["mvpa"]),
                 step=5.0,
-                help="Durasi gerak sedang–berat/olahraga harian dalam menit (normal: ~65 menit).",
+                help="Durasi aktivitas sedang hingga berat dalam menit (median: 65 menit).",
             )
 
-        run_simple = st.form_submit_button("🔮 Prediksi Skor Kecemasan", type="primary", use_container_width=True)
+        run_simple = st.form_submit_button("Hitung Prediksi", type="primary", use_container_width=True)
 
-    # Hasil Prediksi Mode Sederhana
     if run_simple:
         df_27 = build_27_features_from_simple_inputs(
             sleep_score=sleep_score,
@@ -214,53 +284,51 @@ with tab_pred:
         band_lbl, band_col, band_note = interpret_anxiety_band(score_mlp)
 
         st.divider()
-        st.subheader("Hasil Prediksi")
+        st.markdown("#### Hasil Prediksi")
 
         m1, m2 = st.columns(2)
         with m1:
-            st.metric("MLP Regressor (Deep Learning — Utama)", f"{score_mlp:.1f} / 100")
-            st.markdown(f"<span style='color:{band_col};font-weight:700'>{band_lbl}</span>", unsafe_allow_html=True)
+            st.metric("MLP (Model Utama)", f"{score_mlp:.1f} / 100")
+            st.markdown(f"<span style='color:{band_col};font-weight:600'>{band_lbl}</span>", unsafe_allow_html=True)
         with m2:
-            st.metric("Random Forest (Baseline ML)", f"{score_rf:.1f} / 100")
-            st.caption(f"Selisih MLP vs RF: {abs(score_mlp - score_rf):.1f} poin")
+            st.metric("Random Forest (Pembanding)", f"{score_rf:.1f} / 100")
+            st.caption(f"Selisih kedua model: {abs(score_mlp - score_rf):.1f} poin")
 
-        st.info(band_note)
+        st.caption(band_note)
 
         fig_g = go.Figure(
             go.Indicator(
                 mode="gauge+number",
                 value=score_mlp,
-                title={"text": "Skor Kecemasan Harian (MLP Deep Learning)"},
+                title={"text": "Skor Kecemasan Harian (0 - 100)", "font": {"size": 15}},
                 gauge={
                     "axis": {"range": [0, 100]},
-                    "bar": {"color": band_col},
+                    "bar": {"color": "#1e3a5f"},
                     "steps": [
-                        {"range": [0, 33], "color": "#e8f5e9"},
-                        {"range": [33, 66], "color": "#fff3e0"},
-                        {"range": [66, 100], "color": "#ffebee"},
+                        {"range": [0, 33], "color": "#eef6f0"},
+                        {"range": [33, 66], "color": "#fef6e7"},
+                        {"range": [66, 100], "color": "#fdecec"},
                     ],
                 },
             )
         )
-        fig_g.update_layout(height=250, margin=dict(t=45, b=5))
+        fig_g.update_layout(height=230, margin=dict(t=40, b=5, l=20, r=20))
         st.plotly_chart(fig_g, use_container_width=True)
 
-    # Opsi Lanjutan (terlipat rapi agar layar utama tetap simpel)
-    st.divider()
-    with st.expander("⚙️ Opsi Lanjutan: Uji Sampel Data Asli & Unggah CSV (27 Fitur Lengkap)"):
-        adv_tab1, adv_tab2 = st.tabs(["Uji Sampel Data Uji Asli", "Unggah CSV (Banyak Hari)"])
+    with st.expander("Opsi Lanjutan: Uji Sampel Data Asli & Unggah CSV (27 Fitur)"):
+        adv_tab1, adv_tab2 = st.tabs(["Sampel Data Uji", "Unggah CSV"])
 
         with adv_tab1:
             if sample_df is not None and len(sample_df) > 0:
                 idx_s = st.selectbox(
-                    "Pilih sampel asli dari Hold-Out Test Set (27 fitur lengkap):",
+                    "Pilih data dari hold-out test set (27 fitur lengkap):",
                     options=list(range(len(sample_df))),
                     format_func=lambda i: (
-                        f"Sampel #{i + 1} — Partisipan {int(sample_df.loc[i, 'participant_id'])} "
-                        f"({sample_df.loc[i, 'date']}) | Aktual = {sample_df.loc[i, 'anxiety']:.0f}"
+                        f"Sampel #{i + 1} - Partisipan {int(sample_df.loc[i, 'participant_id'])} "
+                        f"({sample_df.loc[i, 'date']}) | Aktual: {sample_df.loc[i, 'anxiety']:.0f}"
                     ),
                 )
-                if st.button("Prediksi Sampel Uji Asli", use_container_width=True):
+                if st.button("Prediksi Sampel Uji", use_container_width=True):
                     row_27 = sample_df.iloc[[idx_s]][feature_order]
                     actual_val = float(sample_df.loc[idx_s, "anxiety"])
                     p_sample = predict_anxiety(row_27, preprocessor, mlp_model=mlp_model, rf_model=rf_model)
@@ -275,12 +343,12 @@ with tab_pred:
             template_row = {col: round(float(feature_stats[col]["median"]), 4) for col in feature_order}
             template_csv = pd.DataFrame([template_row]).to_csv(index=False).encode("utf-8")
             st.download_button(
-                "⬇️ Unduh Template CSV (27 Fitur)",
+                "Unduh Template CSV (27 Fitur)",
                 data=template_csv,
                 file_name="template_input_ssaqs.csv",
                 mime="text/csv",
             )
-            uploaded = st.file_uploader("Unggah berkas CSV harian (27 kolom)", type=["csv"])
+            uploaded = st.file_uploader("Pilih berkas CSV harian", type=["csv"])
             if uploaded is not None:
                 try:
                     up_df = pd.read_csv(uploaded)
@@ -295,7 +363,7 @@ with tab_pred:
                         out_df["pred_rf"] = p_batch["rf_clipped"].round(2)
                         st.dataframe(out_df[["pred_mlp", "pred_rf"]], use_container_width=True)
                         st.download_button(
-                            "⬇️ Unduh Hasil Prediksi CSV",
+                            "Unduh Hasil Prediksi CSV",
                             data=out_df.to_csv(index=False).encode("utf-8"),
                             file_name="hasil_prediksi_ssaqs.csv",
                             mime="text/csv",
@@ -305,17 +373,17 @@ with tab_pred:
 
 
 # ==============================================================================
-# TAB 2: PERFORMA MODEL (RINGKAS & SIAP PRESENTASI UAS DL)
+# TAB 2: EVALUASI MODEL
 # ==============================================================================
 with tab_eval:
-    st.subheader("Ringkasan Hasil Evaluasi Model")
+    st.markdown("#### Ringkasan Evaluasi Model")
     k1, k2, k3 = st.columns(3)
-    k1.metric("Dataset SSAQS", "1.505 Hari", "32 mahasiswa (70/15/15)")
-    k2.metric("MLP Tuned (Test MAE)", "24,43", "-0,55 vs Baseline", delta_color="inverse")
-    k3.metric("RF Tuned (Test MAE)", "24,71", "Baseline ML Tabular")
+    k1.metric("Data Harian SSAQS", "1.505 baris", "32 partisipan (split 70/15/15)")
+    k2.metric("MLP Tuned (Test MAE)", "24,43", "-0,55 dari baseline", delta_color="inverse")
+    k3.metric("RF Tuned (Test MAE)", "24,71", "Baseline tabular")
 
     if comp_df is not None:
-        st.markdown("#### Perbandingan 4 Skenario Fitur (Hold-Out Test MAE — makin kecil makin baik)")
+        st.markdown("**Perbandingan 4 Skenario Fitur (Test MAE)**")
         sub_c = comp_df[comp_df["model"].isin(["RF_Tuned", "MLP_Baseline", "MLP_Tuned"])]
         fig_sc = px.bar(
             sub_c,
@@ -324,34 +392,43 @@ with tab_eval:
             color="model",
             barmode="group",
             text_auto=".2f",
-            labels={"scenario_label": "Skenario", "test_MAE": "Test MAE (skala 0–100)", "model": "Model"},
+            labels={"scenario_label": "Skenario", "test_MAE": "Test MAE", "model": "Model"},
+            color_discrete_map={
+                "RF_Tuned": "#0f766e",
+                "MLP_Baseline": "#94a3b8",
+                "MLP_Tuned": "#1e3a5f",
+            },
         )
-        fig_sc.update_layout(height=360, legend=dict(orientation="h", yanchor="bottom", y=1.02))
+        fig_sc.update_layout(height=340, legend=dict(orientation="h", yanchor="bottom", y=1.02))
         st.plotly_chart(fig_sc, use_container_width=True)
 
     if hist_df is not None:
-        st.markdown("#### Kurva Training vs Validation — MLP Tuned (`Dropout 0.2`)")
+        st.markdown("**Kurva Loss Training vs Validation (MLP Tuned - Dropout 0,2)**")
         fig_l = go.Figure()
-        fig_l.add_trace(go.Scatter(x=hist_df["epoch"], y=hist_df["loss"], mode="lines", name="Train Loss (MSE)"))
-        fig_l.add_trace(go.Scatter(x=hist_df["epoch"], y=hist_df["val_loss"], mode="lines", name="Val Loss (MSE)"))
-        fig_l.update_layout(height=300, xaxis_title="Epoch", yaxis_title="MSE Loss")
+        fig_l.add_trace(
+            go.Scatter(x=hist_df["epoch"], y=hist_df["loss"], mode="lines", name="Train Loss", line=dict(color="#1e3a5f"))
+        )
+        fig_l.add_trace(
+            go.Scatter(x=hist_df["epoch"], y=hist_df["val_loss"], mode="lines", name="Val Loss", line=dict(color="#d97706"))
+        )
+        fig_l.update_layout(height=290, xaxis_title="Epoch", yaxis_title="MSE Loss")
         st.plotly_chart(fig_l, use_container_width=True)
 
-    st.info(
-        "**Kesimpulan Singkat (C4):** Penambahan **`Dropout(0.2)`** pada MLP menekan *generalization gap* "
-        "(`gap_MAE`: `4,11` → `2,54`) dan memperbaiki Test MAE pada **semua 4 skenario fitur** dibanding MLP Baseline."
+    st.caption(
+        "Penambahan Dropout 0,2 pada MLP menurunkan selisih error training-validation (gap MAE dari 4,11 menjadi 2,54) "
+        "dan memperbaiki Test MAE pada seluruh skenario fitur dibanding MLP baseline."
     )
 
-    with st.expander("Lihat Tabel Lengkap 4 Skenario & Eksperimen Terkontrol (Detail UAS DL)"):
+    with st.expander("Detail Tabel 4 Skenario & Log Eksperimen Terkontrol"):
         if comp_df is not None:
-            st.markdown("**Tabel 4 Skenario × 4 Model:**")
+            st.markdown("**Perbandingan 4 Skenario x 4 Model**")
             st.dataframe(
                 comp_df[["scenario_label", "model", "val_MAE", "test_MAE", "test_RMSE", "test_R2"]].round(3),
                 use_container_width=True,
                 hide_index=True,
             )
         if ctrl_df is not None:
-            st.markdown("**Log Controlled Experiments MLP (Fair Start):**")
+            st.markdown("**Log Eksperimen Terkontrol MLP**")
             st.dataframe(
                 ctrl_df[["run_id", "changed_factor", "val_MAE", "gap_MAE", "val_RMSE", "status"]].round(3),
                 use_container_width=True,
@@ -360,10 +437,10 @@ with tab_eval:
 
 
 # ==============================================================================
-# TAB 3: KONTRIBUSI 3 KELOMPOK FITUR (JAWABAN RUMUSAN MASALAH TA)
+# TAB 3: KONTRIBUSI FITUR
 # ==============================================================================
 with tab_feat:
-    st.subheader("Kelompok Fitur Mana yang Paling Berpengaruh?")
+    st.markdown("#### Kontribusi Kelompok Fitur (Permutation Importance)")
 
     if grp_df is not None:
         fig_grp = px.bar(
@@ -373,37 +450,39 @@ with tab_feat:
             barmode="group",
             text_auto=".1f",
             labels={"group_label": "Kelompok Fitur", "value": "Kontribusi (%)", "variable": "Model"},
-            color_discrete_sequence=["#1f77b4", "#2ca02c"],
+            color_discrete_sequence=["#1e3a5f", "#0f766e"],
         )
         fig_grp.for_each_trace(
-            lambda t: t.update(name="MLP (Deep Learning)" if t.name == "mlp_test_pct" else "Random Forest (Baseline)")
+            lambda t: t.update(name="MLP" if t.name == "mlp_test_pct" else "Random Forest")
         )
-        fig_grp.update_layout(height=360, legend=dict(orientation="h", yanchor="bottom", y=1.02))
+        fig_grp.update_layout(height=340, legend=dict(orientation="h", yanchor="bottom", y=1.02))
         st.plotly_chart(fig_grp, use_container_width=True)
 
-        st.success(
-            "**Urutan Kontribusi Konsisten di Kedua Model:**  \n"
-            "1. **HRV (Heart Rate Variability):** `54,2%` (MLP) / `72,0%` (RF)  \n"
-            "2. **Aktivitas Fisik:** `44,1%` (MLP) / `26,3%` (RF)  \n"
-            "3. **Tidur:** `1,7%` (MLP) / `1,8%` (RF) *(berkas `sleep.csv` hanya memuat 2 fitur ringkas)*"
+        st.markdown(
+            "Urutan kontribusi prediktif konsisten pada kedua model: "
+            "**HRV** (54,2% MLP / 72,0% RF), diikuti **Aktivitas Fisik** (44,1% / 26,3%), "
+            "dan **Tidur** (1,7% / 1,8%). Rendahnya proporsi tidur turut dipengaruhi jumlah fitur pada berkas "
+            "`sleep.csv` yang hanya berisi dua variabel ringkas."
         )
 
     if fi_df is not None:
-        st.markdown("#### 5 Fitur Individual Teratas (MLP Permutation Importance)")
+        st.markdown("**5 Fitur Individual Paling Berpengaruh**")
         top5 = fi_df.head(5).copy()
         top5["Kelompok"] = top5["group"].map(GROUP_LABELS)
         st.dataframe(
             top5[["feature", "Kelompok", "mlp_test_imp", "rf_test_imp"]].rename(
-                columns={"feature": "Fitur", "mlp_test_imp": "Skor MLP (ΔMAE)", "rf_test_imp": "Skor RF (ΔMAE)"}
+                columns={"feature": "Fitur", "mlp_test_imp": "MLP (Delta MAE)", "rf_test_imp": "RF (Delta MAE)"}
             ).round(4),
             use_container_width=True,
             hide_index=True,
         )
 
     st.caption(
-        "*Catatan: Permutation Importance menunjukkan kontribusi prediktif di dalam model, "
-        "bukan bukti hubungan sebab-akibat (kausalitas) klinis.*"
+        "Nilai Permutation Importance menggambarkan kontribusi prediktif di dalam model, "
+        "bukan bukti hubungan sebab-akibat klinis."
     )
 
-st.divider()
-st.caption("Muhammad Dzaki Nugraha (23416255201139) • Teknik Informatika (Data Sains/Mahadata) • UBP Karawang (2026)")
+st.markdown(
+    '<div class="footer-note">Muhammad Dzaki Nugraha (23416255201139) &bull; Teknik Informatika, Universitas Buana Perjuangan Karawang (2026)</div>',
+    unsafe_allow_html=True,
+)

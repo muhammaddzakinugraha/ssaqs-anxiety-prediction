@@ -19,9 +19,8 @@ RESULTS_DIR = PROJECT_ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
 
 DISCLAIMER_TEXT = (
-    "Perhatian: Aplikasi ini merupakan prototipe indikator awal berbasis data objektif "
-    "wearable untuk keperluan akademik (Tugas Akhir & Pembelajaran Mendalam), "
-    "BUKAN alat diagnosis klinis dan bukan pengganti pemeriksaan tenaga kesehatan mental profesional."
+    "Hasil prediksi hanya berfungsi sebagai indikator awal berbasis data wearable, "
+    "bukan alat diagnosis klinis maupun pengganti pemeriksaan tenaga kesehatan mental."
 )
 
 GROUP_LABELS = {
